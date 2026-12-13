@@ -1,54 +1,89 @@
 <div align="center">
 
-# 🦸 Marvel Character Explorer
+# Marvel Character Explorer
 
-**Каталог персонажей Marvel с поиском по имени, портретами, биографиями и характеристиками.**
+**Каталог персонажей Marvel с поиском, портретами, биографиями и характеристиками.**
 
-![React](https://img.shields.io/badge/React-087E98) ![Vite](https://img.shields.io/badge/Vite-6951C8) ![Sass](https://img.shields.io/badge/Sass-A23A70) ![Workers](https://img.shields.io/badge/Workers-A54809)
+![React](https://img.shields.io/badge/React-18-087EA4?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6951C8?logo=vite&logoColor=white)
+![Sass](https://img.shields.io/badge/Sass-CC6699?logo=sass&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)
 
-[Открыть каталог](https://goldlexx.github.io/marvel/) · [Открыть деморежим](https://goldlexx.github.io/marvel/?demo=true) · [Локальный запуск](#локальный-запуск)
+[Открыть каталог](https://goldlexx.github.io/marvel/) · [Демо-режим](https://goldlexx.github.io/marvel/?demo=true)
 
 </div>
 
-## Как пользоваться
+![Интерфейс Marvel Character Explorer](docs/interface.jpg)
 
-Главная показывает персонажей из подборки из 12 ID, порциями по шесть. Выберите карточку, чтобы посмотреть настоящее имя героя, первое появление, происхождение, псевдонимы и доступные характеристики. Набор сведений зависит от записи в SuperHero API.
+## О проекте
 
-Поиск обращается к сервису по имени. В результатах остаются записи с издателем `Marvel Comics`, поэтому поиск может вернуть больше героев, чем представлено в стартовой подборке.
+Marvel Character Explorer — клиентский каталог персонажей, который получает биографические данные и характеристики через внешний SuperHero API. Для опубликованного frontend запросы проходят через Cloudflare Worker.
 
-![Демонстрационный каталог с карточками вымышленных героев и открытым описанием](docs/interface.jpg)
+Если внешний сервис недоступен, интерфейс можно изучить в деморежиме с локальным набором демонстрационных данных.
 
-*На снимке включён Demo Mode. Персонажи этого набора вымышлены, портреты загружаются локально.*
+## Возможности
 
-## Откуда берутся данные
+- Стартовая подборка персонажей с постраничной подгрузкой.
+- Поиск по имени.
+- Фильтрация результатов по издателю Marvel Comics.
+- Карточка персонажа с биографией и доступными характеристиками.
+- Состояния загрузки, ошибки и резервное изображение.
+- Локальный Demo Mode для просмотра без внешнего API.
+
+Доступность отдельных характеристик зависит от данных, которые возвращает внешний API.
+
+## Архитектура
 
 ```mermaid
 flowchart LR
-    Browser[React] -->|ID или имя| Proxy[Cloudflare Worker]
-    Proxy --> SuperHero[SuperHero API]
-    Demo[Локальные демоданные] -->|Demo Mode| Browser
+    UI[React application] -->|ID / search query| Worker[Cloudflare Worker]
+    Worker --> API[SuperHero API]
+    Demo[Local demo data] -->|Demo Mode| UI
 ```
 
-| Технология | Что делает в проекте |
+| Компонент | Назначение |
 | --- | --- |
-| React и Sass | Список, выбор карточки, детали героя и состояния загрузки |
-| Vite и Vitest | Разработка, сборка и проверки компонентов и сервиса |
-| Cloudflare Workers | Два маршрута GET с CORS для опубликованного frontend |
-| SuperHero API | Биография, характеристики и URL портрета |
+| `src/components/` | Список, карточки, описание персонажа, загрузка и ошибки |
+| `src/services/MarvelService.js` | Запросы, нормализация и кеширование данных в памяти |
+| `src/services/demoCharacters.js` | Локальные демонстрационные данные |
+| `worker/index.js` | Прокси-маршруты к внешнему API |
+| `worker/wrangler.toml` | Конфигурация Cloudflare Worker |
 
-[Сервис персонажей](src/services/MarvelService.js) нормализует ответы, хранит уже загруженные профили в памяти и прерывает затянувшийся запрос через 12 секунд. Отсутствующие поля получают текстовую замену. Адрес изображения берётся из ответа API. Если портрета нет или он не загрузился, [компонент изображения](src/components/characterImage/CharacterImage.jsx) показывает локальную SVG-иллюстрацию. [Worker](worker/index.js) принимает только `/api/characters/:id` и `/api/search/:name`. Ключ `SUPERHERO_API_TOKEN` нужен на стороне Worker.
+Worker принимает запросы по маршрутам `/api/characters/:id` и `/api/search/:name`. Секрет `SUPERHERO_API_TOKEN` хранится на стороне Worker и не должен попадать в frontend.
 
-## Локальный запуск
+## Технологии
+
+- React и JavaScript.
+- Vite для локальной разработки и production-сборки.
+- Sass для стилей компонентов.
+- Vitest для модульных тестов.
+- Cloudflare Workers для серверного прокси.
+- SuperHero API как внешний источник данных.
+
+## Установка и запуск
+
+Требуется Node.js и npm.
 
 ```sh
 npm ci
 npm start
 ```
 
-Откройте выведенный Vite адрес с параметром `?demo=true`. Можно также задать `VITE_MARVEL_DEMO_MODE=true` в `.env.local`. [Локальный набор](src/services/demoCharacters.js) позволяет проверить выбор карточки и поиск при недоступности внешнего API.
+Откройте локальный адрес Vite с параметром `?demo=true`, чтобы использовать локальные данные. Альтернативно задайте `VITE_MARVEL_DEMO_MODE=true` в `.env.local`.
 
-Публичный Worker разрешает запросы со страницы на GitHub Pages. Для другого окружения используйте совместимый прокси и укажите его базовый URL вместе с `/api` в `VITE_SUPERHERO_API_PROXY_URL`.
+## Проверки и сборка
 
-## Проверки
+```sh
+npm test
+npm run build
+```
 
-`npm test` запускает Vitest для обработки ответов, фильтрации и выбора карточек. `npm run build` собирает статическую версию.
+Тесты проверяют обработку ответов сервиса, фильтрацию и выбор карточек. Production-сборка создаётся в каталоге `dist/`.
+
+## Конфигурация API
+
+Для собственного окружения задайте `VITE_SUPERHERO_API_PROXY_URL` с адресом совместимого прокси и путём `/api`. Не размещайте API-токены в переменных frontend: значения, попадающие в браузерную сборку, доступны пользователю.
+
+## Статус
+
+Демонстрационный frontend и интеграция с внешним API. Demo Mode позволяет исследовать интерфейс независимо от доступности стороннего сервиса.
