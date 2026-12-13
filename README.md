@@ -13,7 +13,6 @@
 
 </div>
 
-![Интерфейс Marvel Character Explorer](docs/interface.jpg)
 
 ## О проекте
 
